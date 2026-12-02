@@ -3,9 +3,21 @@
  * Neprovádějte ruční změny, pokud nevíte, co děláte.
  */
 
-const APP_VERSION = "2.24.0";
+const APP_VERSION = "2.25.0";
 
 const APP_CHANGELOG = [
+  {
+    "version": "2.25.0",
+    "date": "2026-12-02",
+    "changes": [
+      "Bezpečnost: první instalaci a průvodce může dokončit jen účet, pod kterým je aplikace nasazena; při existujícím superadminovi se průvodce nespustí",
+      "Bezpečnost: log docházky, jeho filtr i export respektují oprávnění k zobrazení docházky ostatních",
+      "Bezpečnost: texty z databáze se v kalendáři i administraci zobrazují ošetřené proti vložení kódu (XSS); názvy úseků, oddělení, týmů, lokalit, pozic, statusů, map a plannerů mají max. 100 znaků bez ostrých závorek a uvozovek",
+      "Bezpečnost: export do tabulky ukládá texty začínající = + - @ jako prostý text, ne jako vzorec",
+      "Nový tým musí patřit do existujícího oddělení",
+      "Technické chyby se uživateli zobrazují jako obecná hláška, detail jde jen do logu"
+    ]
+  },
   {
     "version": "2.24.0",
     "date": "2026-11-05",

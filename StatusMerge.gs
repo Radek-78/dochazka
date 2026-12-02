@@ -37,7 +37,7 @@ function statusMergeAnalyze(targetId, sourceIds) {
     const v = _statusMergeValidate_(st, targetId, sourceIds);
     return { success: true, analysis: _statusMergeCompute_(st, v).analysis };
   } catch (e) {
-    return { success: false, error: _statusMergeErr_(e) };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -76,7 +76,7 @@ function statusMergeExecute(targetId, sourceIds, expectedFingerprint, acknowledg
       backupId = Backup.createStatusMergeBackup();
     } catch (backupErr) {
       console.error("StatusMerge: záloha selhala: " + backupErr.toString());
-      return { success: false, error: "Záloha databáze selhala, sloučení nebylo provedeno: " + _statusMergeErr_(backupErr) };
+      return { success: false, error: "Záloha databáze selhala, sloučení nebylo provedeno: " + _clientError_(backupErr) };
     }
 
     // 3. Přepočet a zápis pod zámkem po čerstvém čtení
@@ -140,10 +140,10 @@ function statusMergeExecute(targetId, sourceIds, expectedFingerprint, acknowledg
     if (state.logged) {
       return {
         success: false, merge_id: state.mergeId,
-        error: "Sloučení selhalo během kroku „" + state.step + "“ (" + msg + "). Část dat už může být převedená, zdrojové statusy zůstaly aktivní. V seznamu Proběhlá sloučení použijte Vrátit a sloučení pak zopakujte."
+        error: "Sloučení selhalo během kroku „" + state.step + "“ (" + _clientError_(e) + "). Část dat už může být převedená, zdrojové statusy zůstaly aktivní. V seznamu Proběhlá sloučení použijte Vrátit a sloučení pak zopakujte."
       };
     }
-    return { success: false, error: msg };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -177,7 +177,7 @@ function statusMergeRollback(mergeId) {
     try {
       _auditLog_("STATUS_MERGE_ROLLBACK_FAILED", { merge_id: String(mergeId || "").substring(0, 64), error: _statusMergeErr_(e).substring(0, 200) });
     } catch (auditErr) { /* audit nesmí zakrýt původní chybu */ }
-    return { success: false, error: _statusMergeErr_(e) };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -239,7 +239,7 @@ function statusMergeList() {
     Object.keys(period.sources).concat(Object.keys(period.targets)).forEach(function(id) { prot[id] = true; });
     return { success: true, merges: merges, protectedStatusIds: Object.keys(prot) };
   } catch (e) {
-    return { success: false, error: _statusMergeErr_(e) };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -317,7 +317,7 @@ function statusMergeResyncCalendars(mergeId, offset) {
     return { success: true, processed: i - offset, nextOffset: i, total: items.length, done: i >= items.length, failed: failed };
   } catch (e) {
     console.error("statusMergeResyncCalendars: " + e.toString());
-    return { success: false, error: _statusMergeErr_(e) };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -932,7 +932,7 @@ function _statusMergeApply_(st, v, computed, backupId, state) {
     } catch (e) {
       console.error("StatusMerge: krok „" + label + "“ selhal: " + e.toString());
       result.failed_steps.push(label);
-      result.warnings.push("Krok „" + label + "“ se nepodařilo dokončit (" + _statusMergeErr_(e) + "). Sloučení je neúplné: v seznamu Proběhlá sloučení použijte Vrátit a sloučení zopakujte.");
+      result.warnings.push("Krok „" + label + "“ se nepodařilo dokončit (" + _clientError_(e) + "). Sloučení je neúplné: v seznamu Proběhlá sloučení použijte Vrátit a sloučení zopakujte.");
     }
   };
 

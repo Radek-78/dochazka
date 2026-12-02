@@ -453,7 +453,7 @@
                     html += `
   <div class="org-loc-card" id="loc-card-${loc.location_id}">
     <div class="org-loc-header" onclick="admin.toggleLocation('${loc.location_id}')">
-      <span class="org-loc-badge ${isHQ ? 'badge-hq' : 'badge-lc'}">${loc.type || 'LC'}</span>
+      <span class="org-loc-badge ${isHQ ? 'badge-hq' : 'badge-lc'}">${escapeHtml(loc.type || 'LC')}</span>
       <span class="org-loc-name">${escapeHtml(loc.name)}</span>
       <span class="org-loc-count">${secLabel}</span>
       <div class="org-loc-actions" onclick="event.stopPropagation()">
@@ -729,7 +729,7 @@
     <button class="modal-close-btn" onclick="admin.closeModal()">&#x2715;</button>
     <div class="modal-header-icon">📦</div>
     <h2 class="modal-header-title">Přidat kontejner</h2>
-    <p class="modal-header-sub">Úsek: ${sectionName}</p>
+    <p class="modal-header-sub">Úsek: ${escapeHtml(sectionName)}</p>
 </div>
 <div style="padding:20px 24px 16px;">
     <div class="form-field">
@@ -1013,7 +1013,7 @@
     <button class="modal-close-btn" onclick="admin.closeModal()">&#x2715;</button>
     <div class="modal-header-icon">🗑️</div>
     <h2 class="modal-header-title">Smazat lokaci</h2>
-    <p class="modal-header-sub">„${loc.name}"</p>
+    <p class="modal-header-sub">„${escapeHtml(loc.name)}"</p>
 </div>
 <div class="delete-loc-modal-body">
     ${warningHtml}
@@ -1095,7 +1095,7 @@
                     const roleBadge = roleLabel
                         ? `<span style="display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;
                                background:${roleKey === 'SECTION_LEADER' || roleKey === 'SECTION_DEPUTY' ? '#fef3c7' : roleKey !== 'MEMBER' ? '#eff6ff' : '#f1f5f9'};
-                               color:${roleKey === 'SECTION_LEADER' || roleKey === 'SECTION_DEPUTY' ? '#92400e' : roleKey !== 'MEMBER' ? '#1d4ed8' : '#94a3b8'};">${roleLabel}</span>`
+                               color:${roleKey === 'SECTION_LEADER' || roleKey === 'SECTION_DEPUTY' ? '#92400e' : roleKey !== 'MEMBER' ? '#1d4ed8' : '#94a3b8'};">${escapeHtml(roleLabel)}</span>`
                         : '<span style="color:#94a3b8; font-size:12px;">Člen</span>';
                     html += `
                 <tr class="${!isActive ? 'row-inactive' : ''}">
@@ -1263,12 +1263,12 @@
     <div class="modal-deco-circle"></div>
     <button class="modal-close-btn" onclick="admin.closeModal()">&#x2715;</button>
     <div class="modal-header-icon">${icon}</div>
-    <h2 class="modal-header-title">${cfg.title}</h2>
-    ${subtitle ? `<p class="modal-header-sub">${subtitle}</p>` : ''}
+    <h2 class="modal-header-title">${escapeHtml(cfg.title)}</h2>
+    ${subtitle ? `<p class="modal-header-sub">${escapeHtml(subtitle)}</p>` : ''}
 </div>
 <div class="modal-body-padded">
     <form id="generic-form" autocomplete="off">
-        ${Object.keys(cfg.hiddenFields).map(k => `<input type="hidden" name="${k}" value="${cfg.hiddenFields[k]}">`).join('')}
+        ${Object.keys(cfg.hiddenFields).map(k => `<input type="hidden" name="${k}" value="${escapeHtml(cfg.hiddenFields[k])}">`).join('')}
         ${cfg.fields.map((f, idx) => {
                 const fldId = `fld-${idx}`;
                 return `
@@ -1277,16 +1277,16 @@
                 ${f.type === 'select' ? `
                 <select id="${fldId}" name="${f.name}" class="modal-form-input" ${f.readonly ? 'disabled' : ''}>
                     <option value="">-- Vyberte --</option>
-                    ${f.options.map(o => `<option value="${o.value}" ${o.value == f.value ? 'selected' : ''}>${o.label}</option>`).join('')}
+                    ${f.options.map(o => `<option value="${escapeHtml(o.value)}" ${o.value == f.value ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('')}
                 </select>
-                ${f.readonly ? `<input type="hidden" name="${f.name}" value="${f.value}">` : ''}
+                ${f.readonly ? `<input type="hidden" name="${f.name}" value="${escapeHtml(f.value)}">` : ''}
                 ` : f.type === 'toggle' ? `
                 <label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:8px 0;">
                     <input id="${fldId}" type="checkbox" name="${f.name}" value="true" ${f.value === 'true' || f.value === true ? 'checked' : ''} style="width:18px; height:18px; accent-color:#004fac; cursor:pointer;">
                     <span style="font-size:13px; color:#475569;">${f.toggleLabel || 'Aktivní'}</span>
                 </label>
                 ` : `
-                <input id="${fldId}" type="${f.type || 'text'}" name="${f.name}" value="${f.value || ''}" class="modal-form-input"
+                <input id="${fldId}" type="${f.type || 'text'}" name="${f.name}" value="${escapeHtml(f.value || '')}" class="modal-form-input"
                     autocomplete="off"
                     ${f.readonly ? 'readonly style="background:#f1f5f9; cursor:not-allowed; opacity:0.7;"' : ''}
                     ${f.required !== false ? 'required' : ''}>
@@ -1953,13 +1953,13 @@
         </div>
         <span id="status-chip-preview"
             style="display:inline-flex; align-items:center; justify-content:center; min-width:64px; height:64px; border-radius:14px; padding:0 18px; background:${bgColor}; color:${txtColor}; font-weight:900; font-size:26px; letter-spacing:0.03em; box-shadow:0 4px 16px rgba(0,0,0,0.18); transition:background 0.1s, color 0.1s; margin-right:8px; flex-shrink:0;">
-            ${abbr || '?'}
+            ${escapeHtml(abbr || '?')}
         </span>
     </div>
 </div>
 <div class="modal-body-padded">
     <form id="status-form" autocomplete="off">
-        <input type="hidden" name="status_id" value="${id || ''}">
+        <input type="hidden" name="status_id" value="${escapeHtml(id || '')}">
         <input type="hidden" name="status_kind" value="${statusKind}">
         <div class="status-editor-grid">
         <div class="status-editor-col">
@@ -1970,11 +1970,11 @@
             <div style="display:grid; grid-template-columns:1fr 120px 1fr; gap:12px;">
                 <div class="modal-form-group" style="margin:0;">
                     <label class="modal-form-label">NÁZEV</label>
-                    <input type="text" name="name" value="${item ? item.name : ''}" class="modal-form-input" style="height:42px; border-radius:9px;" required>
+                    <input type="text" name="name" value="${escapeHtml(item ? item.name : '')}" class="modal-form-input" style="height:42px; border-radius:9px;" required>
                 </div>
                 <div class="modal-form-group" style="margin:0;">
                     <label class="modal-form-label">ZKRATKA</label>
-                    <input type="text" name="abbreviation" value="${abbr}" class="modal-form-input" style="height:42px; border-radius:9px; font-size:17px; font-weight:800; text-align:center;" maxlength="4" required
+                    <input type="text" name="abbreviation" value="${escapeHtml(abbr)}" class="modal-form-input" style="height:42px; border-radius:9px; font-size:17px; font-weight:800; text-align:center;" maxlength="4" required
                         oninput="var p=document.getElementById('status-chip-preview'); p.textContent=this.value||'?';">
                 </div>
                 <div class="modal-form-group" style="margin:0;">
@@ -2297,7 +2297,7 @@
                     <button type="button" onclick="admin.addAnniversaryMilestone()"
                         style="padding:6px 14px; background:var(--primary); color:white; border:none; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer;">+ Přidat</button>
                 </div>
-                <input type="hidden" id="anniversary-milestones-val" name="anniversary_milestones" value="${cfg.anniversary_milestones || '[10,15,20,40]'}">
+                <input type="hidden" id="anniversary-milestones-val" name="anniversary_milestones" value="${escapeHtml(cfg.anniversary_milestones || '[10,15,20,40]')}">
             </div>
         </div>
 
@@ -2338,7 +2338,7 @@
                         </tbody>
                     </table>
                 </div>
-                <input type="hidden" id="calendar-sync-map-val" name="calendar_sync_map" value='${cfg.calendar_sync_map || "{}"}'>
+                <input type="hidden" id="calendar-sync-map-val" name="calendar_sync_map" value="${escapeHtml(cfg.calendar_sync_map || '{}')}">
             </div>
         </div>
 
@@ -3604,7 +3604,7 @@
 <div class="map-editor-wrap">
   <div class="map-editor-topbar">
     <div class="map-editor-topbar-title">✏️ Editor mapy</div>
-    <input class="map-name-input" id="map-name-input" type="text" value="${map.name}"
+    <input class="map-name-input" id="map-name-input" type="text" value="${escapeHtml(map.name)}"
         onchange="admin._mapsState.editingMap.name = this.value" placeholder="Název mapy">
     <div class="map-size-controls">
       Řádky:
@@ -3669,7 +3669,7 @@
                 const name = u ? `${u.first_name} ${u.last_name}` : 'Neznámý uživatel';
                 return `
                     <div class="map-sidebar-user-item">
-                        <div class="map-sidebar-desk-badge">${c.label || '?'}</div>
+                        <div class="map-sidebar-desk-badge">${escapeHtml(c.label || '?')}</div>
                         <div class="map-sidebar-user-info">
                             <div class="map-sidebar-user-name">${escapeHtml(name)}</div>
                         </div>
@@ -3696,7 +3696,7 @@
                     const hasUser = cell.type === 'desk' && cell.permanent_user_id;
                     let inner = '';
                     if (cell.type === 'desk') {
-                        inner = `<span class="map-cell-label">${cell.label || '?'}</span>`;
+                        inner = `<span class="map-cell-label">${escapeHtml(cell.label || '?')}</span>`;
                         if (hasUser) {
                             const u = (this.users || []).find(x => x.user_id === cell.permanent_user_id);
                             const initials = u ? (u.first_name || '').charAt(0) + (u.last_name || '').charAt(0) : '?';
@@ -3707,7 +3707,7 @@
                         data-row="${r}" data-col="${c}"
                         onclick="admin.handleCellClick(${r},${c})"
                         ondblclick="admin.handleCellDblClick(${r},${c})"
-                        title="${cell.type === 'desk' ? (cell.label || '') + (hasUser ? ' (přiřazen)' : '') : ''}"
+                        title="${cell.type === 'desk' ? escapeHtml((cell.label || '') + (hasUser ? ' (přiřazen)' : '')) : ''}"
                     >${inner}</div>`;
                 }
             }
@@ -3725,11 +3725,11 @@
 
             return `<div class="map-desk-config" id="desk-config-panel">
   <div style="flex: 0 0 100%; margin-bottom: 4px;">
-    <div class="map-desk-config-title">⚙️ Konfigurace stolu ${cell.label || ''}</div>
+    <div class="map-desk-config-title">⚙️ Konfigurace stolu ${escapeHtml(cell.label || '')}</div>
   </div>
   <div class="map-desk-config-field">
     <label>Označení stolu</label>
-    <input type="text" id="desk-label-input" value="${cell.label || ''}" maxlength="6"
+    <input type="text" id="desk-label-input" value="${escapeHtml(cell.label || '')}" maxlength="6"
         placeholder="např. A1"
         oninput="admin.updateDeskLabel(this.value)">
   </div>
@@ -4021,7 +4021,7 @@
                 <tr onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='white'">
                     <td style="font-weight:700; color:#1e293b; padding:12px 8px;">${d}. ${month}.</td>
                     <td>
-                        <input type="text" id="nd-${dateKey}" value="${val}" class="modal-form-input" 
+                        <input type="text" id="nd-${dateKey}" value="${escapeHtml(val)}" class="modal-form-input" 
                             style="height:36px; padding:0 12px; font-weight:600; width:100%;" 
                             placeholder="Zadejte jména (oddělená čárkou)...">
                     </td>
@@ -4083,7 +4083,7 @@
             overlay.innerHTML = `
                 <div style="background:white; padding:30px; border-radius:15px; box-shadow:0 10px 25px rgba(0,0,0,0.1); text-align:center;">
                     <div class="spinner" style="width:40px; height:40px; border:4px solid #f3f3f3; border-top:4px solid var(--primary, #004fac); border-radius:50%; animation: spin-loader 1s linear infinite; margin: 0 auto 15px;"></div>
-                    <div id="loading-msg" style="font-weight:700; color:#1a202c;">${msg || 'Zpracovávám...'}</div>
+                    <div id="loading-msg" style="font-weight:700; color:#1a202c;">${escapeHtml(msg || 'Zpracovávám...')}</div>
                 </div>
                 <style>
                     @keyframes spin-loader { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -4160,7 +4160,7 @@
 
             panel.innerHTML = admin._renderGdprPanel(pending, log, autoPurgeEnabled, triggerInstalled);
         } catch(e) {
-            panel.innerHTML = `<div style="padding:32px; color:#ef4444;">Chyba: ${e}</div>`;
+            panel.innerHTML = `<div style="padding:32px; color:#ef4444;">Chyba: ${escapeHtml(e)}</div>`;
         }
     };
 
@@ -4298,11 +4298,11 @@
                 ${log.map(function(r, i) { return `
                     <tr style="border-bottom:1px solid #f1f5f9; background:${i%2===0?'#fff':'#fafafa'}">
                         <td style="padding:8px 12px;">${r.executed_at ? new Date(r.executed_at).toLocaleString('cs-CZ') : '—'}</td>
-                        <td style="padding:8px 12px;">${r.executed_by || '—'}</td>
+                        <td style="padding:8px 12px;">${escapeHtml(r.executed_by || '—')}</td>
                         <td style="padding:8px 12px; text-align:center; font-weight:700; color:#dc2626;">${r.deleted_count || 0}</td>
-                        <td style="padding:8px 12px;">${r.cutoff_date || '—'}</td>
+                        <td style="padding:8px 12px;">${escapeHtml(r.cutoff_date || '—')}</td>
                         <td style="padding:8px 12px; text-align:center;">${r.included_vacation === 'ano' ? '✓' : '—'}</td>
-                        <td style="padding:8px 12px; color:#64748b;">${r.note || ''}</td>
+                        <td style="padding:8px 12px; color:#64748b;">${escapeHtml(r.note || '')}</td>
                     </tr>`; }).join('')}
                 </tbody>
             </table>`;

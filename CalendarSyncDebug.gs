@@ -54,6 +54,6 @@ function rebuildPersonalCalendarSync() {
         + (errors.length ? ' Chyby: ' + errors.join('; ') : '')
     };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }

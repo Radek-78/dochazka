@@ -180,10 +180,15 @@ var Admin = {
    * Finální zápis SUPERADMINA do tabulky USERS.
    */
   completeSetup: function(data) {
-    if (PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_INITIALIZED) === 'true') {
-      throw new Error("Aplikace je již inicializována. Wizard nelze spustit znovu.");
-    }
+    Auth.requireSetupOwner_();
     const coreSS = DB.getCore();
+    // Ztracené Script Properties nesmí vést k novému superadminovi nad existujícími daty
+    const hasSuperadmin = DB.getTable(coreSS, DB_SHEETS.CORE.USERS)
+      .some(u => u.system_role === ROLES.SYSTEM.SUPERADMIN);
+    if (hasSuperadmin) {
+      throw new Error("V databázi už superadministrátor existuje. Obnovte vlastnost " +
+        CONFIG.PROP_INITIALIZED + " = true v nastavení skriptu, wizard znovu nespouštějte.");
+    }
     const userEmail = Session.getActiveUser().getEmail();
     
     // Vytvoření záznamu uživatele
@@ -1068,7 +1073,7 @@ function getRbacConfig() {
     if (!Auth.getCurrentUser()) throw new Error("Neautorizováno.");
     return { success: true, data: Admin.getRbacConfig() };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1076,7 +1081,7 @@ function saveRbacConfig(config) {
   try {
     return { success: true, data: Admin.saveRbacConfig(config) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1085,9 +1090,8 @@ function saveRbacConfig(config) {
  */
 function wizardSaveAndComplete(name, locationId) {
   try {
-    if (PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_INITIALIZED) === 'true') {
-      throw new Error("Aplikace je již inicializována. Wizard nelze spustit znovu.");
-    }
+    Auth.requireSetupOwner_();
+    _requireValidName_(name, 'Název úseku');
     // 1. Vytvoříme pouze úsek (Section)
     const section = Admin.addSection(name, locationId);
     
@@ -1097,14 +1101,14 @@ function wizardSaveAndComplete(name, locationId) {
     });
     return { success: true, data: { url: setupResult.url } };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 function getAdminOrgData() {
   try {
     return { success: true, data: Admin.getOrgData() };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1127,19 +1131,25 @@ function addLocation(name, type) {
   try {
     if (PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_INITIALIZED) === 'true') {
       Auth.requireSystemAdmin_();
+    } else {
+      Auth.requireSetupOwner_();
     }
+    _requireValidName_(name, 'Název lokality');
+    if (type) _requireValidName_(type, 'Typ lokality');
     return { success: true, data: Admin.addLocation(name, type) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
 function updateLocation(data) {
   try {
     if (!Auth.isSystemAdmin_()) throw new Error("Lokality a pozice může měnit jen administrátor.");
+    _requireValidName_(data.name, 'Název lokality');
+    if (data.type) _requireValidName_(data.type, 'Typ lokality');
     return Admin.updateEntity(DB_SHEETS.CORE.LOCATIONS, 'location_id', data);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1149,7 +1159,7 @@ function deleteLocation(locationId) {
     Admin.deleteLocation(locationId);
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1170,7 +1180,7 @@ function getAllUsers() {
     }
     return { success: true, data: users };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1322,7 +1332,7 @@ function updateUser(userId, data) {
 
     return { success: true, data: Admin.updateUser(userId || null, data) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1371,7 +1381,7 @@ function toggleCalendarSync(type, enabled) {
 
     return { success: false, error: 'Neznámý typ synchronizace: ' + type };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1387,9 +1397,10 @@ function updateSection(data) {
         if (!data.section_id || data.section_id !== user.section_id) throw new Error("Můžete spravovat pouze svůj vlastní úsek.");
       }
     }
+    _requireValidName_(data.name, 'Název úseku');
     return Admin.updateEntity(DB_SHEETS.CORE.SECTIONS, 'section_id', data);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1416,9 +1427,10 @@ function updateDepartment(data) {
         throw new Error("Nemáte oprávnění spravovat org. strukturu.");
       }
     }
+    _requireValidName_(data.name, 'Název oddělení');
     return Admin.updateEntity(DB_SHEETS.CORE.DEPARTMENTS, 'department_id', data);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1448,9 +1460,18 @@ function updateGroup(data) {
         if (data.department_id && data.department_id !== user.department_id) throw new Error("Nemůžete přesunout tým mimo své oddělení.");
       }
     }
+    // Nový tým i přesun (pro všechny role): cílové oddělení musí existovat
+    const isExisting = !!data.group_id &&
+      DB.getTable(DB.getCore(), DB_SHEETS.CORE.GROUPS).some(g => g.group_id === data.group_id);
+    if (!isExisting || data.department_id !== undefined) {
+      const deptExists = !!data.department_id &&
+        DB.getTable(DB.getCore(), DB_SHEETS.CORE.DEPARTMENTS).some(d => d.department_id === data.department_id);
+      if (!deptExists) throw new Error("Tým musí patřit do existujícího oddělení.");
+    }
+    _requireValidName_(data.name, 'Název týmu');
     return Admin.updateEntity(DB_SHEETS.CORE.GROUPS, 'group_id', data);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1463,7 +1484,7 @@ function deleteUser(userId) {
     _requireUserManagement_(currentUser, userId, {});
     return { success: true, data: Admin.deleteUser(userId) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 function repairDatabaseHeaders() {
@@ -1471,16 +1492,17 @@ function repairDatabaseHeaders() {
     Auth.requireOwnerContext_();
     return { success: true, data: Setup.repairDatabaseHeaders() };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
 function updatePosition(data) {
   try {
     if (!Auth.isSystemAdmin_()) throw new Error("Lokality a pozice může měnit jen administrátor.");
+    _requireValidName_(data.name, 'Název pozice');
     return Admin.updateEntity(DB_SHEETS.CORE.POSITIONS, 'position_id', data);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1488,20 +1510,22 @@ function getAttendanceStatuses() {
   try {
     return { success: true, data: Admin.getAttendanceStatuses() };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
 function updateAttendanceStatus(data) {
   try {
     Auth.requireSystemAdmin_();
+    _requireValidName_(data.name, 'Název statusu');
+    _requireValidName_(data.abbreviation, 'Zkratka statusu');
     // Pod zámkem a z čerstvých dat: nesmí se potkat s běžícím sloučením ani jeho výsledek přepsat
     return _withScriptLock_(function() {
       DB.clearCache(DB_SHEETS.CORE.ATTENDANCE_STATUSES);
       return Admin.updateAttendanceStatus(data);
     }, 15000);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1510,7 +1534,7 @@ function savePrivacySettings(data) {
     Auth.requireSystemAdmin_();
     return { success: true, data: Admin.savePrivacySettings(data) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1520,7 +1544,7 @@ function deleteAttendanceStatus(statusId) {
     Admin.deleteAttendanceStatus(statusId);
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1531,7 +1555,7 @@ function saveVacationConfig(data) {
     DB.clearCache(DB_SHEETS.CORE.VACATION_CONFIG);
     return result;
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1540,7 +1564,7 @@ function getSectionViewConfig(sectionId) {
     if (!Auth.getCurrentUser()) throw new Error("Neautorizováno.");
     return { success: true, data: Admin.getSectionViewConfig(sectionId) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1549,7 +1573,7 @@ function saveSectionViewConfig(data) {
     _requireSectionScope_('manage_org', data && data.section_id);
     return Admin.saveSectionViewConfig(data);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1557,7 +1581,7 @@ function getOfficeMaps(sectionId) {
   try {
     return { success: true, data: Admin.getOfficeMaps(sectionId) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1567,9 +1591,10 @@ function saveOfficeMap(data) {
     // U existující mapy i její dosavadní úsek (nelze „přesunout“ cizí mapu k sobě)
     const existingMap = data && data.map_id ? Admin._findOfficeMapById(data.map_id) : null;
     if (existingMap) _requireSectionScope_('manage_maps', existingMap.section_id);
+    _requireValidName_(data.name, 'Název mapy');
     return Admin.saveOfficeMap(data);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1580,7 +1605,7 @@ function deleteOfficeMap(mapId) {
     _requireSectionScope_('manage_maps', existingMap.section_id);
     return Admin.deleteOfficeMap(mapId);
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1589,7 +1614,7 @@ function getMapReservationsForMonth(mapId, yearMonth) {
     if (!Auth.getCurrentUser()) throw new Error("Neautorizováno.");
     return { success: true, data: Admin.getMapReservationsForMonth(mapId, yearMonth) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1597,7 +1622,7 @@ function getNamedDays() {
   try {
     return { success: true, data: Admin.getNamedDays() };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1608,7 +1633,7 @@ function saveNamedDay(dateKey, name) {
     DB.clearCache(DB_SHEETS.CORE.NAMED_DAYS);
     return result;
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1648,7 +1673,7 @@ function saveMapReservation(data) {
     _requireReservationTarget_(data && data.user_id);
     return _withReservationLock_(function() { return Admin.saveMapReservation(data); });
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1670,13 +1695,13 @@ function saveMapReservations(list) {
           const res = Admin.saveMapReservation(item) || {};
           return { date: item.date, success: !!res.success, id: res.id || '', error: res.error || '' };
         } catch (e) {
-          return { date: item.date, success: false, id: '', error: e.toString() };
+          return { date: item.date, success: false, id: '', error: _clientError_(e) };
         }
       });
       return { success: true, results: results };
     });
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1685,6 +1710,6 @@ function deleteMapReservation(mapId, userId, date) {
     _requireReservationTarget_(userId);
     return _withReservationLock_(function() { return Admin.deleteMapReservation(mapId, userId, date); });
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }

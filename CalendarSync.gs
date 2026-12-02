@@ -67,7 +67,7 @@ var CalendarSync = {
       return CalendarSync._fillResult_(CalendarSync._fillPersonalCalendar(userId, calId));
     } catch (e) {
       console.error('CalendarSync.enablePersonalSync: ' + e);
-      return { success: false, error: e.message || e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 
@@ -97,7 +97,7 @@ var CalendarSync = {
       return { success: true };
     } catch (e) {
       console.error('CalendarSync.disablePersonalSync: ' + e);
-      return { success: false, error: e.message || e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 
@@ -147,7 +147,7 @@ var CalendarSync = {
       return CalendarSync._fillResult_(CalendarSync._fillTeamCalendar(userId, calId));
     } catch (e) {
       console.error('CalendarSync.enableTeamSync: ' + e);
-      return { success: false, error: e.message || e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 
@@ -176,7 +176,7 @@ var CalendarSync = {
       return { success: true };
     } catch (e) {
       console.error('CalendarSync.disableTeamSync: ' + e);
-      return { success: false, error: e.message || e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 
@@ -221,7 +221,7 @@ var CalendarSync = {
       return { success: true };
     } catch (e) {
       console.error('CalendarSync.enablePlannerSync: ' + e);
-      return { success: false, error: e.message || e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 
@@ -261,7 +261,7 @@ var CalendarSync = {
       return { success: true };
     } catch (e) {
       console.error('CalendarSync.disablePlannerSync: ' + e);
-      return { success: false, error: e.message || e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 
@@ -463,7 +463,7 @@ var CalendarSync = {
               );
             }
           } catch (e) {
-            errors.push({ id: cal.id, name: summary, error: e.toString() });
+            errors.push({ id: cal.id, name: summary, error: _clientError_(e) });
           }
         }
       });
@@ -471,7 +471,7 @@ var CalendarSync = {
       return { success: true, cleaned: cleaned, errors: errors };
     } catch (e) {
       console.error('CalendarSync.cleanupOrphanedCalendars: ' + e);
-      return { success: false, error: e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 
@@ -686,7 +686,7 @@ var CalendarSync = {
       return { success: true, message: 'Sdílené kalendáře skupin byly obnoveny.' };
     } catch (e) {
       console.error('CalendarSync.rebuildAllSharedCalendars: ' + e);
-      return { success: false, error: e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 

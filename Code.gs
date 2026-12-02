@@ -18,11 +18,52 @@ function _isValidPersonName_(val) {
   return s.length > 0 && s.length <= 60 && !/[<>"]/.test(s);
 }
 
+/**
+ * Ověří název zadaný v administraci (úsek, oddělení, tým, lokalita, pozice, status, mapa, planner):
+ * povinný, max. 100 znaků, bez znaků < > ". Pojistka k escapování v klientu.
+ * Chybějící pole (undefined) se přeskočí – částečné úpravy název neposílají.
+ * @param {*} val - Zadaná hodnota.
+ * @param {string} label - Název pole pro chybovou hlášku.
+ */
+function _requireValidName_(val, label) {
+  if (val === undefined) return;
+  const maxLength = 100;
+  const s = String(val === null ? '' : val).trim();
+  if (!s || s.length > maxLength || /[<>"]/.test(s)) {
+    throw new Error(`${label}: povinné pole, nejvýše ${maxLength} znaků, bez znaků < > ".`);
+  }
+}
+
 // Čas příchodu ve tvaru H:MM / HH:MM, jinak prázdný řetězec.
 // Úvodní apostrof (textový prefix pro Sheets) se odstraní.
 function _sanitizeWorkTime_(val) {
   const s = String(val || '').trim().replace(/^'/, '');
   return /^\d{1,2}:\d{2}$/.test(s) ? s : '';
+}
+
+/**
+ * Převede výjimku na text pro prohlížeč.
+ * Vlastní hlášky aplikace (throw new Error("…"), e.name === 'Error') projdou beze změny.
+ * Technické chyby Google služeb (e.name === 'Exception') a běhové chyby JS (TypeError…)
+ * se jen zalogují do Cloud Logging a uživatel dostane obecnou hlášku – bez interních ID a detailů.
+ * @param {*} e - Zachycená výjimka.
+ * @returns {string}
+ */
+function _clientError_(e) {
+  if (e instanceof Error && e.name === 'Error' && e.message) return e.message;
+  console.error(e && e.stack ? e.stack : String(e));
+  return "Došlo k technické chybě. Zkuste to prosím znovu; pokud potíže trvají, kontaktujte administrátora.";
+}
+
+/**
+ * Text pro zápis přes setValues:hodnotu začínající = + - @ Sheets jinak vyhodnotí jako vzorec.
+ * Úvodní apostrof ji uloží jako prostý text (v buňce se nezobrazí).
+ * @param {*} val - Zapisovaná hodnota.
+ * @returns {string}
+ */
+function _asSheetText_(val) {
+  const s = val === null || val === undefined ? '' : String(val);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
 /**
@@ -310,13 +351,11 @@ function getAppVersionInfo() {
  */
 function runInitialization() {
   try {
-    if (PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_INITIALIZED) === 'true') {
-      throw new Error("Aplikace je již inicializována.");
-    }
+    Auth.requireSetupOwner_();
     Setup.initialize();
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -542,8 +581,8 @@ function getPlannerData() {
       startupPerf: _finishStartupPerf()
     };
   } catch (e) {
-    startupPerf.error = e.toString();
-    return { success: false, error: e.toString(), startupPerf: _finishStartupPerf() };
+    startupPerf.error = _clientError_(e);
+    return { success: false, error: _clientError_(e), startupPerf: _finishStartupPerf() };
   }
 }
 
@@ -593,7 +632,7 @@ function registerUser(data) {
 
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -659,7 +698,7 @@ function getNotifications() {
 
     return { success: true, notifications: enriched };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -676,7 +715,7 @@ function approveUser(userId) {
     _markRegNotifsRead_(userId);
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -693,7 +732,7 @@ function rejectUser(userId) {
     _markRegNotifsRead_(userId);
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -720,7 +759,7 @@ function markNotificationRead(notifId) {
     }
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -752,7 +791,7 @@ function markAllNotificationsRead() {
     _setCellsValue_(sheet, unreadRows, readIdx + 1, "true");
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -826,7 +865,7 @@ function getMonthAttendance(year, month) {
 
     return { success: true, data: Privacy.prepareAttendanceEntries(filtered, userMap, privacyCtx) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -849,7 +888,7 @@ function getInitialViewData(year, month, mapId, statsDate) {
       // dailyStats se už neposílá – online seznam chodí s heartbeatem (updateUserActivity)
     };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -917,7 +956,7 @@ function getCalendarRange(yearMonths, mapId) {
 
     return { success: true, months: months };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1003,7 +1042,7 @@ function getVacationBalances(year) {
       data: byUser
     };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1021,7 +1060,7 @@ function getSectionViewConfigForSection(sectionId) {
     }
     return { success: true, data: Admin.getSectionViewConfig(sectionId) };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -1428,7 +1467,7 @@ function saveAttendanceEntries(entries) {
       rejectedEntries: rejectedEntries
     };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   } finally {
     releaseLockOnce();
   }
@@ -1657,7 +1696,7 @@ function processVacationDecisions(approvedIds, rejectedIds) {
 
     return { success: true, approvedCount: approvedCount, rejectedCount: rejectedCount, skippedCount: skipped.length };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   } finally {
     releaseLockOnce();
   }
@@ -1842,7 +1881,7 @@ function clearAttendanceEntries(entries) {
     
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   } finally {
     releaseLockOnce();
   }
@@ -1951,7 +1990,7 @@ function updateUserActivity() {
     if (online.indexOf(user.user_id) === -1) online.push(user.user_id);
     return { success: true, version: deployedVersion, online: online };
   } catch (e) {
-    return { success: false, error: e.toString(), version: deployedVersion };
+    return { success: false, error: _clientError_(e), version: deployedVersion };
   }
 }
 
@@ -2067,7 +2106,7 @@ function getDailyStats(dateStr) {
     
     return { success: true, stats: stats };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2165,7 +2204,7 @@ function savePlannerEvent(event) {
     // Klient si událost aktualizuje lokálně – nemusí znovu načítat celou aplikaci
     return { success: true, event_id: event.event_id, event: event };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2210,7 +2249,7 @@ function deletePlannerEvent(eventId) {
     });
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2221,7 +2260,8 @@ function createPlannerGroup(data) {
   try {
     const user = Auth.getCurrentUser();
     if (!user) throw new Error("Uživatel nenalezen.");
-    
+    _requireValidName_(data.name, 'Název planneru');
+
     // Oprávnění k vytvoření (např. ADMIN nebo vedoucí)
     const coreSS = DB.getCore();
     const orgRole = _resolveOrgRole(user, DB.getTable(coreSS, DB_SHEETS.CORE.POSITIONS));
@@ -2338,7 +2378,7 @@ function createPlannerGroup(data) {
 
     return { success: true, group_id: groupId };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2390,7 +2430,7 @@ function deletePlannerGroup(groupId) {
     
     return { success: true };
   } catch (e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2414,7 +2454,7 @@ function getPlannerGroupMembers(groupId) {
     
     return { success: true, members: groupMembers };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2441,7 +2481,8 @@ function _buildAttendanceLogEntries_(currentUser) {
   const sectionUserMap = {};
   const sectionUserObjMap = {};
   allUsers.forEach(function(u) {
-    if (u.section_id === sectionId && _isUserActiveNow(u)) {
+    // Stejná kontrola oprávnění jako kalendář (view_attendance_scope)
+    if (u.section_id === sectionId && _isUserActiveNow(u) && Auth.canAccessUserData(u, rbacConfig)) {
       u.org_role = _resolveOrgRole(u, positions);
       sectionUserMap[u.user_id] = u.first_name + ' ' + u.last_name;
       sectionUserObjMap[u.user_id] = u;
@@ -2530,7 +2571,7 @@ function getAttendanceLog(offset) {
 
     return { success: true, entries: page, hasMore: hasMore, total: logEntries.length };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2570,7 +2611,7 @@ function getFilteredAttendanceLog(filters) {
 
     return { success: true, entries: entries, total: filtered.length, truncated: truncated };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2599,11 +2640,11 @@ function exportAttendanceLogToSheet(filters) {
     logEntries.forEach(function(e) {
       rows.push([
         e.created_at ? new Date(e.created_at) : '',
-        e.user_name,
+        _asSheetText_(e.user_name),
         e.date,
-        e.status_name,
+        _asSheetText_(e.status_name),
         slotLabels[e.slot] || e.slot,
-        e.note || ''
+        _asSheetText_(e.note)
       ]);
     });
     sheet.getRange(1, 1, rows.length, 6).setValues(rows);
@@ -2645,7 +2686,7 @@ function exportAttendanceLogToSheet(filters) {
 
     return { success: true, url: ss.getUrl(), count: logEntries.length };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2696,7 +2737,7 @@ function getUserActivityLog(offset) {
 
     return { success: true, entries: page, hasMore: hasMore, total: logEntries.length };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2707,7 +2748,7 @@ function updateMarketingWeeks(rows) {
   try {
     return Admin.updateMarketingWeeks(rows);
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2718,7 +2759,7 @@ function adminRunPurgeAnalysis() {
     Auth.requireSystemAdmin_();
     return { success: true, data: Purge.analyze() };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2727,7 +2768,7 @@ function adminGetPendingPurge() {
     Auth.requireSystemAdmin_();
     return { success: true, data: Purge.getPending() };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2736,7 +2777,7 @@ function adminCancelPurge() {
     Auth.requireSystemAdmin_();
     return { success: true, data: Purge.cancelPending() };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2745,7 +2786,7 @@ function adminExecutePurge(purgeId) {
     Auth.requireSystemAdmin_();
     return { success: true, data: Purge.execute(purgeId) };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2754,7 +2795,7 @@ function adminGetPurgeLog() {
     Auth.requireSystemAdmin_();
     return { success: true, data: Purge.getLog() };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2763,7 +2804,7 @@ function adminGetAutoPurgeSetting() {
     Auth.requireSystemAdmin_();
     return { success: true, data: Purge.getAutoPurgeSetting() };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2772,7 +2813,7 @@ function adminSetAutoPurgeSetting(enabled) {
     Auth.requireSystemAdmin_();
     return { success: true, data: Purge.setAutoPurgeSetting(enabled) };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2781,7 +2822,7 @@ function adminGetTriggersStatus() {
     Auth.requireSystemAdmin_();
     return { success: true, data: Backup.getTriggersStatus() };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2791,7 +2832,7 @@ function adminSetupSystemTriggers() {
     Backup.setupTriggers();
     return { success: true, data: Backup.getTriggersStatus() };
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }
 
@@ -2806,6 +2847,6 @@ function cleanupOrphanedCalendars() {
     if (!Auth.isSystemAdmin_(currentUser)) return { success: false, error: 'Tuto akci může provést jen administrátor.' };
     return CalendarSync.cleanupOrphanedCalendars();
   } catch(e) {
-    return { success: false, error: e.toString() };
+    return { success: false, error: _clientError_(e) };
   }
 }

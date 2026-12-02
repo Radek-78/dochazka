@@ -141,7 +141,7 @@ var Backup = {
       if (typeof _auditLog_ === 'function') {
         _auditLog_("DB_HEADER_REPAIR_AFTER_BACKUP_FAILED", { error: e.toString() }, { email: "SYSTEM_BACKUP" });
       }
-      return { success: false, error: e.toString() };
+      return { success: false, error: _clientError_(e) };
     }
   },
 

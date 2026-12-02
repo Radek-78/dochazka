@@ -53,6 +53,29 @@ var Auth = {
   },
 
   /**
+   * Je přihlášený uživatel účet, pod kterým skript běží (nasazovatel, USER_DEPLOYING)?
+   * @returns {boolean}
+   */
+  isScriptOwner_: function() {
+    const active = String(Session.getActiveUser().getEmail() || '').toLowerCase();
+    const effective = String(Session.getEffectiveUser().getEmail() || '').toLowerCase();
+    return !!active && active === effective;
+  },
+
+  /**
+   * Instalační kroky (wizard) smí před inicializací provést jen vlastník skriptu.
+   * Po inicializaci je wizard zakázaný úplně.
+   */
+  requireSetupOwner_: function() {
+    if (PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_INITIALIZED) === 'true') {
+      throw new Error("Aplikace je již inicializována.");
+    }
+    if (!this.isScriptOwner_()) {
+      throw new Error("Instalaci aplikace může dokončit jen účet, pod kterým je aplikace nasazena.");
+    }
+  },
+
+  /**
    * Ověří, zda má uživatel danou systémovou roli.
    */
   hasSystemRole: function(role) {
@@ -197,9 +220,9 @@ var Auth = {
    * Kontrola administrátorských oprávnění.
    */
   hasAdminAccess: function(optUser) {
-    // Pokud aplikace ještě není inicializována, povolíme přístup pro účely wizardu
+    // Před inicializací smí do administrace (wizardu) jen vlastník skriptu
     const isInit = PropertiesService.getScriptProperties().getProperty(CONFIG.PROP_INITIALIZED) === 'true';
-    if (!isInit) return true;
+    if (!isInit) return this.isScriptOwner_();
 
     const user = optUser || this.getCurrentUser();
     if (!user) return false;

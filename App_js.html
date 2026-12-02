@@ -843,8 +843,8 @@
                 text.innerHTML =
                     `<span class="promo-pill-kt">KT ${currentKT}</span>` +
                     `<span class="promo-pill-sep"></span>` +
-                    `<span class="promo-pill-day"><span class="promo-pill-tag po">Po</span>${mon}</span>` +
-                    `<span class="promo-pill-day"><span class="promo-pill-tag ct">Čt</span>${thu}</span>`;
+                    `<span class="promo-pill-day"><span class="promo-pill-tag po">Po</span>${escapeHtml(mon)}</span>` +
+                    `<span class="promo-pill-day"><span class="promo-pill-tag ct">Čt</span>${escapeHtml(thu)}</span>`;
             } else {
                 text.innerHTML = `<span class="promo-pill-kt">KT ${currentKT}</span><span style="font-size:10px;opacity:0.6;margin-left:6px;">bez kampání</span>`;
             }
@@ -870,8 +870,8 @@
                 const isCurrent = i === 0;
                 html += `<div class="promo-tt-row${isCurrent ? ' promo-tt-row-active' : ''}">
                     <div class="promo-tt-kt">${isCurrent ? `<span class="promo-tt-kt-now">${kt}</span>` : `<span class="promo-tt-kt-num">${kt}</span>`}</div>
-                    <div class="promo-tt-val">${mon ? `<span class="promo-tt-chip po">${mon}</span>` : '<span class="promo-tt-empty">—</span>'}</div>
-                    <div class="promo-tt-val">${thu ? `<span class="promo-tt-chip ct">${thu}</span>` : '<span class="promo-tt-empty">—</span>'}</div>
+                    <div class="promo-tt-val">${mon ? `<span class="promo-tt-chip po">${escapeHtml(mon)}</span>` : '<span class="promo-tt-empty">—</span>'}</div>
+                    <div class="promo-tt-val">${thu ? `<span class="promo-tt-chip ct">${escapeHtml(thu)}</span>` : '<span class="promo-tt-empty">—</span>'}</div>
                 </div>`;
             }
             if (isAdmin) html += `<div class="promo-tt-footer">Klikněte pro správu kampaní →</div>`;
@@ -1106,7 +1106,7 @@
             el.innerHTML = items.map(item => {
                 const name = (typeof item === 'object') ? item.name : item;
                 const color = (typeof item === 'object') ? (item.color || 'var(--primary)') : (isUnfilled ? '#ef4444' : 'var(--primary)');
-                const status = (typeof item === 'object' && item.status) ? ` <small style="opacity:0.6;font-size:10px;">(${item.status})</small>` : '';
+                const status = (typeof item === 'object' && item.status) ? ` <small style="opacity:0.6;font-size:10px;">(${escapeHtml(item.status)})</small>` : '';
                 return `
                     <div class="stat-tooltip-row">
                         <span class="status-dot" style="background:${color}"></span>
@@ -1591,10 +1591,10 @@
             if (status) {
                 preview.innerHTML = `
                 <div class="att-status-preview-slot active-slot" style="max-width: 100%; opacity: 1;">
-                    <div class="att-status-preview-chip" style="background:${status.color}; color:${status.text_color};">
-                        ${status.abbreviation || ''}
+                    <div class="att-status-preview-chip" style="background:${escapeHtml(status.color)}; color:${escapeHtml(status.text_color)};">
+                        ${escapeHtml(status.abbreviation || '')}
                     </div>
-                    <div class="att-status-preview-name">${status.name}</div>
+                    <div class="att-status-preview-name">${escapeHtml(status.name)}</div>
                 </div>
             `;
             }
@@ -1608,19 +1608,19 @@
             <div class="att-status-preview-slot ${currentSlot === 'AM' ? 'active-slot' : ''} ${!amStatus ? 'empty-slot' : ''}" onclick="switchHalfSlot('AM')" title="Přepnout na dopoledne">
                 <span class="slot-label">DOP</span>
                 ${amStatus ? `
-                    <div class="att-status-preview-chip" style="background:${amStatus.color}; color:${amStatus.text_color};">
-                        ${amStatus.abbreviation || ''}
+                    <div class="att-status-preview-chip" style="background:${escapeHtml(amStatus.color)}; color:${escapeHtml(amStatus.text_color)};">
+                        ${escapeHtml(amStatus.abbreviation || '')}
                     </div>
-                    <div class="att-status-preview-name">${amStatus.name}</div>
+                    <div class="att-status-preview-name">${escapeHtml(amStatus.name)}</div>
                 ` : '<span class="att-status-preview-name" style="color:#94a3b8; font-style:italic;">---</span>'}
             </div>
             <div class="att-status-preview-slot ${currentSlot === 'PM' ? 'active-slot' : ''} ${!pmStatus ? 'empty-slot' : ''}" onclick="switchHalfSlot('PM')" title="Přepnout na odpoledne">
                 <span class="slot-label">ODP</span>
                 ${pmStatus ? `
-                    <div class="att-status-preview-chip" style="background:${pmStatus.color}; color:${pmStatus.text_color};">
-                        ${pmStatus.abbreviation || ''}
+                    <div class="att-status-preview-chip" style="background:${escapeHtml(pmStatus.color)}; color:${escapeHtml(pmStatus.text_color)};">
+                        ${escapeHtml(pmStatus.abbreviation || '')}
                     </div>
-                    <div class="att-status-preview-name">${pmStatus.name}</div>
+                    <div class="att-status-preview-name">${escapeHtml(pmStatus.name)}</div>
                 ` : '<span class="att-status-preview-name" style="color:#94a3b8; font-style:italic;">---</span>'}
             </div>
         `;
@@ -4249,7 +4249,7 @@
             const isViewingOther = _viewSectionId && _viewSectionId !== plannerData.user.section_id;
             const homeIcon = isViewingOther ? '' : '🏢 ';
             const switchIcon = isViewingOther ? '🔀 ' : '';
-            inlineEl.innerHTML = switchIcon + homeIcon + section.name +
+            inlineEl.innerHTML = switchIcon + homeIcon + escapeHtml(section.name) +
                 (isSuperAdmin ? ' <span style="font-size:9px; opacity:0.6; margin-left:4px;">▼</span>' : '');
             inlineEl.style.display = '';
             inlineEl.style.cursor = isSuperAdmin ? 'pointer' : 'default';
@@ -4381,7 +4381,7 @@
 
             daysHtml += `
             <div class="${cls}" data-date="${iso}"
-                 title="${holidayName || ''}"
+                 title="${escapeHtml(holidayName || '')}"
                  onclick="statsCurrentDate = new Date('${iso}T12:00:00'); updateDailyStats();">
                 <span class="d-num">${d}</span>
                 <span class="d-name">${dayNames[dw]}</span>
@@ -4496,9 +4496,9 @@
                     <div class="emp-label-container">
                         <div class="emp-label-row">
                             <span class="emp-name clickable-name">${escapeHtml(emp.first_name)} ${escapeHtml(emp.last_name)}</span>
-                            ${groupName ? `<span class="emp-team">${groupName}</span>` : ''}
+                            ${groupName ? `<span class="emp-team">${escapeHtml(groupName)}</span>` : ''}
                         </div>
-                        <div class="emp-label-row"><span class="emp-pos">${cakeIcon}${posName}</span>${anniversaryBadge}${exitBadge}</div>
+                        <div class="emp-label-row"><span class="emp-pos">${cakeIcon}${escapeHtml(posName)}</span>${anniversaryBadge}${exitBadge}</div>
                     </div>
                 </div>`;
             }
@@ -4560,7 +4560,7 @@
         const showTeamHeaders = !!(cfg && (cfg.show_team_headers === true || cfg.show_team_headers === 'true'));
 
         function teamHeaderHtml(label) {
-            return showTeamHeaders ? `<div class="dept-header team-header"><div class="dept-label-sticky">${label}</div></div>` : '';
+            return showTeamHeaders ? `<div class="dept-header team-header"><div class="dept-label-sticky">${escapeHtml(label)}</div></div>` : '';
         }
 
         if (useConfig) {
@@ -4591,7 +4591,7 @@
                     );
                     if (deptEmployees.length === 0) return;
 
-                    html += `<div class="dept-header"><div class="dept-label-sticky">${groupLabel}</div></div>`;
+                    html += `<div class="dept-header"><div class="dept-label-sticky">${escapeHtml(groupLabel)}</div></div>`;
 
                     const deptLeaders = deptEmployees
                         .filter(emp => isDeptLeader(emp) || isDeptDeputy(emp))
@@ -4661,7 +4661,7 @@
                     groupEmployees = groupEmployees.sort(compareEmployeesCs);
                 }
 
-                html += `<div class="dept-header"><div class="dept-label-sticky">${groupLabel}</div></div>`;
+                html += `<div class="dept-header"><div class="dept-label-sticky">${escapeHtml(groupLabel)}</div></div>`;
                 groupEmployees.forEach(emp => {
                     html += empRow(emp);
                     rendered.add(emp.user_id);
@@ -4711,7 +4711,7 @@
                     );
                     if (deptEmployees.length === 0) return; // přeskočit prázdná oddělení
 
-                    html += `<div class="dept-header"><div class="dept-label-sticky">${dept.name}</div></div>`;
+                    html += `<div class="dept-header"><div class="dept-label-sticky">${escapeHtml(dept.name)}</div></div>`;
 
                     const deptLeaders = deptEmployees
                         .filter(emp => isDeptLeader(emp) || isDeptDeputy(emp))
