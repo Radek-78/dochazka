@@ -148,4 +148,32 @@ Silná kritéria úspěchu umožňují samostatnou práci. Slabá kritéria („
 
 ---
 
+## 12. Deploy tohoto projektu
+**Když uživatel řekne "deploy" (nebo "nasaď to"), proveď vždy celou tuto sekvenci.**
+
+Projekt má pomocné skripty `deploy.ps1` / `deploy_logic.ps1`, ale jsou interaktivní (`Read-Host`) a nejdou spustit neinteraktivně — proveď proto stejné kroky ručně:
+
+1. Doplň changelog v `Version.gs`: zvyš `APP_VERSION` (patch/minor/major podle rozsahu změny) a přidej nový záznam na začátek `APP_CHANGELOG` s dnešním datem a stručným popisem změny.
+2. Srovnej `DEPLOYED_VERSION` v `0_VERZE.gs` na stejné číslo jako `APP_VERSION`. Podle tohoto souboru uživatel pozná, že je kód nahraný a jaké číslo použít pro implementaci.
+3. Uprav footer ve `index.html` (`#app-version-display` a text vedle něj): nové `vX.Y.Z`, krátký popis změny, `Aktualizace: DD.MM.RRRR HH:MM` (aktuální datum a čas).
+4. `git pull` — ověř, že se nic nerozešlo s remote.
+5. `git add` jen dotčené soubory (ne `-A`), `git commit` se zprávou ve formátu `vX.Y.Z: krátký popis` (odpovídá stylu existujících commitů).
+6. `git push`.
+7. `clasp push` — nahraje kód do Google Apps Script. **Tím tvoje část končí.**
+
+### Nasazení k uživatelům dělá uživatel ručně
+
+`clasp push` nahraje kód jen na HEAD. Webová aplikace běží na **implementaci připnuté na konkrétní verzi**, takže dokud uživatel nevytvoří novou verzi a nepřepne na ni implementaci, lidem se dál servíruje starý kód.
+
+Uživatel to dělá sám v Apps Scriptu (Implementovat → Spravovat implementace): počká, až v `0_VERZE.gs` uvidí nové číslo verze, a tím číslem novou implementaci pojmenuje.
+
+Z toho plyne:
+- Po `clasp push` **nehlas "nasazeno"**. Nahlas, že je kód nahraný, uveď číslo verze z `0_VERZE.gs` a předej štafetu uživateli.
+- Nikdy nespouštěj `clasp deploy` ani nezasahuj do implementací — to je výhradně krok uživatele.
+- Když se změna po nasazení neprojevuje, nejdřív ověř `clasp versions` a `clasp deployments`: pokud pro danou verzi žádná položka nevznikla, ven se nikdy nedostala. (Stalo se to verzi 2.18.0 — kód byl v repu i na HEAD, ale k uživatelům nedorazil.)
+
+Bez explicitní žádosti o "deploy"/"nasazení" tuto sekvenci nespouštěj sám od sebe (viz sekce 6 — necommituj bez vyžádání).
+
+---
+
 **Tato pravidla fungují, pokud:** v diffech je méně zbytečných změn, méně přepsání kvůli přílišné složitosti a upřesňující otázky přicházejí před implementací, ne po chybách.
