@@ -163,6 +163,11 @@ function _dsSvatkyCR(rok) {
   return m;
 }
 
+/** Je den svátek? `svatky` = výsledek _dsSvatkyCR. Svátek se nepočítá do dovolené. */
+function _dsJeSvatek(svatky, mesic, den) {
+  return !!svatky[('0' + mesic).slice(-2) + '-' + ('0' + den).slice(-2)];
+}
+
 /** Velikonoce (Meeus/Jones/Butcher) → { patek:"MM-DD", pondeli:"MM-DD" }. */
 function _dsVelikonoce(rok) {
   var a = rok % 19, b = Math.floor(rok / 100), c = rok % 100;

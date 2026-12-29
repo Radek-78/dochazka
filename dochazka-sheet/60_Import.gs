@@ -279,12 +279,14 @@ function _dmImportMesic(sheet, mesic, zapisy, vacAbbr) {
   rozdel.forEach(function (p) { delete merged[p[0] + '_' + p[1]]; });
   var vac = {};
   (vacAbbr || []).forEach(function (a) { vac[String(a).trim()] = 1; });
+  var svatky = _dsSvatkyCR(ROK);
 
   var souhrn = [];
   for (var i2 = 0; i2 < nRows; i2++) {
     if (!String(uids[i2][0] || '').trim()) { souhrn.push(['']); continue; }   // mezera / nadpis
     var dny = 0;
     for (var d = 1; d <= N; d++) {
+      if (_dsJeSvatek(svatky, mesic, d)) continue;
       var c = _gDop(d), o = c - den1;
       if (merged[(prvni + i2) + '_' + c]) {
         if (vac[String(grid[i2][o] || '').trim()]) dny += 1;

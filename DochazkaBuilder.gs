@@ -242,16 +242,23 @@ function _dochMesicniList(ss, rok, mesic, zamestnanci, zkratky, statusyUnik, zkr
   });
   sheet.setConditionalFormatRules(pravidla);
 
-  // ── souhrnný sloupec: =(COUNTIF(...)+...)/2 v DOP řádku každého zaměstnance ──
+  // ── souhrnný sloupec: =(COUNTIF(...)+...-COUNTIF(svátek)...)/2 v DOP řádku každého zaměstnance ──
   var denOd = _colToA1(prvniDen);
   var denDo = _colToA1(posledniDen);
+  var svatekPismena = Object.keys(svatekCol).map(function (sc) { return _colToA1(Number(sc)); });
   var souhrn = [];
   for (var z2 = 0; z2 < pocetZam; z2++) {
     var rDop = prvniData + z2 * 2;
     if (zkratkyDovolene.length === 0) { souhrn.push(['']); souhrn.push(['']); continue; }
     var rozsah = denOd + rDop + ':' + denDo + (rDop + 1);
     var casti = zkratkyDovolene.map(function (zk) { return 'COUNTIF(' + rozsah + ',"' + zk + '")'; });
-    souhrn.push(['=(' + casti.join('+') + ')/2']);
+    var odecist = '';                            // svátek se z dovolené neodečítá
+    svatekPismena.forEach(function (p) {
+      zkratkyDovolene.forEach(function (zk) {
+        odecist += '-COUNTIF(' + p + rDop + ':' + p + (rDop + 1) + ',"' + zk + '")';
+      });
+    });
+    souhrn.push(['=(' + casti.join('+') + odecist + ')/2']);
     souhrn.push(['']);
   }
   var souhrnRange = sheet.getRange(prvniData, souhrnCol, pocetRadku, 1);

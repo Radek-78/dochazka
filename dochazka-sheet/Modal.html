@@ -248,9 +248,14 @@
       return (s && s.citlivy && s.nahrada && s.nahrada !== s.abbr) ? s.nahrada : (ab || '');
     }
 
+    /** Je den zobrazeného měsíce svátek? Seznam posílá server v dm_init. */
+    function jeSvatek(den) {
+      return !!S.init.svatky[('0' + S.mesic).slice(-2) + '-' + ('0' + den).slice(-2)];
+    }
+
     /**
      * Dovolená z pole dnů → { mesic, doDnes }. Počítá se z MASKOVANÝCH hodnot,
-     * ať souhrn odpovídá tomu, co v mřížce doopravdy stojí.
+     * ať souhrn odpovídá tomu, co v mřížce doopravdy stojí. Svátky se vynechávají.
      */
     function spocitejZ(dny) {
       var vac = S.init.vacAbbr || [];
@@ -258,6 +263,7 @@
       var celyMesicJeZa = S.mesic < dnes.mesic;
       var m = 0, dn = 0;
       dny.forEach(function (d) {
+        if (jeSvatek(d.den)) return;
         var a = maska(d.dop), b = maska(d.odp);
         var x = d.full
           ? (vac.indexOf(a) !== -1 ? 1 : 0)

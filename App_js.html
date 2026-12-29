@@ -1147,7 +1147,7 @@
         const dw = dateObj.getDay();
         const isSat = (dw === 6);
         const isSun = (dw === 0);
-        const holidayName = plannerData.holidays ? plannerData.holidays[date.substring(5)] : null;
+        const holidayName = plannerData.holidays ? plannerData.holidays[date] : null;
 
         if (isSat) cellEl.classList.add('weekend', 'sat');
         if (isSun) cellEl.classList.add('weekend', 'sun');
@@ -4370,7 +4370,7 @@
             const isSun = (dw === 0);
             const isWeekend = isSat || isSun;
             const iso = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-            const holidayName = plannerData.holidays ? plannerData.holidays[iso.substring(5)] : null;
+            const holidayName = plannerData.holidays ? plannerData.holidays[iso] : null;
             const isToday = (d === today.getDate() && month === today.getMonth() && year === today.getFullYear());
 
             let cls = 'cell sticky-header row-days day-info clickable';
@@ -5266,7 +5266,7 @@
                 const isToday = (currentIterDate.getTime() === today.getTime());
                 const isWeekend = (currentIterDate.getDay() === 0 || currentIterDate.getDay() === 6);
                 const dayEvents = isOtherMonth ? [] : events.filter(e => String(e.date).substring(0, 10) === dateStr);
-                const holiday = isOtherMonth ? null : (plannerData.holidays || {})[dateStr.substring(5)];
+                const holiday = isOtherMonth ? null : (plannerData.holidays || {})[dateStr];
 
                 let cellClass = 'monthly-day-cell';
                 if (isOtherMonth) cellClass += ' other-month';

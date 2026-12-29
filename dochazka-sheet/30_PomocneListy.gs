@@ -868,6 +868,7 @@ function _dsParsujDovolenou(v) {
 function _dsPrepocitejDovolenou(ss) {
   var vac = {};
   _dsCtiStatusy(ss).forEach(function (s) { if (s.vac) vac[s.abbr] = 1; });
+  var svatky = _dsSvatkyCR(ROK);
 
   var dnes = new Date();
   // jiný rok než sešit → „do dneška" znamená celý rok
@@ -894,6 +895,7 @@ function _dsPrepocitejDovolenou(ss) {
       if (!uid) { radky.push(null); continue; }        // mezera / nadpis
       var zaMesic = 0, doDnes = 0;
       for (var d = 1; d <= N; d++) {
+        if (_dsJeSvatek(svatky, m, d)) continue;
         var dopCol = _gDop(d);
         var full = !!merged[(prvni + i) + '_' + dopCol];
         var a = String(blok[i][dopCol - 1] || '').trim();

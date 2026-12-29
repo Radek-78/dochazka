@@ -3,9 +3,18 @@
  * Neprovádějte ruční změny, pokud nevíte, co děláte.
  */
 
-const APP_VERSION = "2.25.0";
+const APP_VERSION = "2.26.0";
 
 const APP_CHANGELOG = [
+  {
+    "version": "2.26.0",
+    "date": "2026-12-29",
+    "changes": [
+      "Oprava: Velký pátek a Velikonoční pondělí se v kalendáři i plánovači zobrazují správně i v jiném než aktuálním roce",
+      "Dovolená zapsaná na státní svátek se neodečítá z nároku (ani půlden); v kalendáři zůstává vidět",
+      "Generovaná docházková tabulka: sloupec Dovolená (dny) nepočítá svátky"
+    ]
+  },
   {
     "version": "2.25.0",
     "date": "2026-12-02",

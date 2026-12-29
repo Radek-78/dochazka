@@ -282,12 +282,13 @@ function _dsListMesic(ss, mesic, radkyFull, statusyUnik, vacAbbr, deskAbbr) {
         var e = dny[dStr];
         var o = _gDop(Number(dStr)) - den1;
         valsG[pi][o] = e.dop || '';
-        if (e.full) { if (vac[e.dop]) sumDov += 1; }
+        var jeSvatek = _dsJeSvatek(svatky, mesic, Number(dStr));
+        if (e.full) { if (vac[e.dop] && !jeSvatek) sumDov += 1; }
         else {
           valsG[pi][o + 1] = e.odp || '';
           pulDny.push({ row: fr, col: _gDop(Number(dStr)), dop: e.dop || '', odp: e.odp || '' });
-          if (vac[e.dop]) sumDov += 0.5;
-          if (vac[e.odp]) sumDov += 0.5;
+          if (vac[e.dop] && !jeSvatek) sumDov += 0.5;
+          if (vac[e.odp] && !jeSvatek) sumDov += 0.5;
         }
       });
       souhrnV[pi] = [sumDov];

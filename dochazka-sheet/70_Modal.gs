@@ -149,6 +149,7 @@ function dm_init() {
     dnes: dnes.getFullYear() === ROK
       ? { mesic: dnes.getMonth() + 1, den: dnes.getDate() }
       : { mesic: 13, den: 31 },              // jiný rok → celý rok je „k dnešku"
+    svatky: _dsSvatkyCR(ROK),                // dovolená na svátek se nepočítá
     role: me.role, lide: lide,
     statusy: statusy,
     vacAbbr: statusy.filter(function (s) { return s.vac; }).map(function (s) { return s.abbr; }),
@@ -554,9 +555,11 @@ function _dmPrepocitejSouhrn(sheet, row, mesic, vacAbbr) {
   rng.getMergedRanges().forEach(function (mr) { mergedDop[mr.getColumn()] = true; });
   var vac = {};
   (vacAbbr || []).forEach(function (a) { vac[a] = true; });
+  var svatky = _dsSvatkyCR(ROK);
 
   var dny = 0;
   for (var d = 1; d <= N; d++) {
+    if (_dsJeSvatek(svatky, mesic, d)) continue;
     var dopCol = _gDop(d);
     var idx = dopCol - den1;
     if (mergedDop[dopCol]) {

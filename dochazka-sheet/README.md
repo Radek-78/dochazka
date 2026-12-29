@@ -67,6 +67,9 @@ celého dne pozná jen podle sloučení buněk, což tabulkové funkce neumí.
 - **Při uložení dne** posílá tři čísla klient — zná celý měsíc i to, co v buňce
   stálo, takže roční a „k dnešku" jen poposune o rozdíl. Server tedy kvůli
   souhrnům nečte 12 listů (bylo by to ~11 s).
+- **Svátky se nepočítají** — dovolená zapsaná na státní svátek (`_dsJeSvatek`)
+  zůstane v mřížce, ale do tří čísel nevstupuje. Dialogu posílá seznam svátků
+  server v `dm_init` jako `svatky`.
 - „Dnešek" posílá server v `dm_init` jako `dnes: {mesic, den}`, ať klient
   nepočítá podle hodin prohlížeče.
 

@@ -550,7 +550,7 @@ function getPlannerData() {
     const isAdminResult = Auth.hasAdminAccess(user);
     const rbacConfig = Admin.getRbacConfig ? Admin.getRbacConfig() : {};
     const namedDays = Admin.getNamedDays ? Admin.getNamedDays() : CalendarData.NAMED_DAYS;
-    const holidays = CalendarData.getHolidaysForYear(currYearNum);
+    const holidays = CalendarData.getHolidaysForYears(currYearNum - 5, currYearNum + 5);
     const marketingWeeks = (function () { try { return DB.getTable(coreSS, DB_SHEETS.CORE.MARKETING_WEEKS) || []; } catch (e) { return []; } })();
     _endPerfStage("payload.supportingConfig", perfStage, {
       holidays: holidays.length || 0,
@@ -1007,6 +1007,7 @@ function getVacationBalances(year) {
       };
     });
 
+    const holidays = CalendarData.getHolidaysForYear(targetYear);
     const allAttendance = DB.getTable(transSS, DB_SHEETS.TRANSACTION.ATTENDANCE);
     allAttendance.forEach(function(entry) {
       const userId = String(entry.user_id || "");
@@ -1014,6 +1015,7 @@ function getVacationBalances(year) {
       if (_isRejectedAttendance(entry)) return;
       const dateStr = String(entry.date || "");
       if (!dateStr.startsWith(yearPrefix)) return;
+      if (holidays[dateStr.substring(5, 10)]) return; // svátek se z dovolené neodečítá
       if (!_isVacationStatusId(entry.status_id, statusMap)) return;
 
       const monthIdx = Number(dateStr.substring(5, 7)) - 1;

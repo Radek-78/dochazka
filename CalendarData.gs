@@ -91,13 +91,28 @@ const CalendarData = {
 
   /**
    * Vrací kompletní mapu svátků pro daný rok (pevné + pohyblivé Velikonoce).
-   * Formát klíče: "MM-DD". Používá se pro export do plannerData.holidays.
+   * Formát klíče: "MM-DD".
    */
   getHolidaysForYear: function (year) {
     const map = Object.assign({}, this.PUBLIC_HOLIDAYS_FIXED);
     const easter = this._computeEaster(year);
     map[easter.goodFriday]   = "Velký pátek";
     map[easter.easterMonday] = "Velikonoční pondělí";
+    return map;
+  },
+
+  /**
+   * Vrací svátky za rozsah let (včetně krajních). Formát klíče: "YYYY-MM-DD",
+   * protože Velikonoce mají každý rok jiné datum. Používá se pro plannerData.holidays.
+   */
+  getHolidaysForYears: function (fromYear, toYear) {
+    const map = {};
+    for (let year = fromYear; year <= toYear; year++) {
+      const yearMap = this.getHolidaysForYear(year);
+      Object.keys(yearMap).forEach(function (key) {
+        map[year + "-" + key] = yearMap[key];
+      });
+    }
     return map;
   }
 };
